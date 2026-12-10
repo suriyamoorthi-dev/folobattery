@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · FoloCharge DMS</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap">
+<script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('fc.theme')||'dark';d.dataset.accent=s.getItem('fc.accent')||'amber'}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body data-page="{{ pid }}">
+<canvas id="bg" aria-hidden="true"></canvas>
+<button id="menu" class="ghost" aria-label="Menu">☰</button>
+<aside id="side">
+  <a class="brand" href="/"><span class="logo"><span class="cube"><i>⚡</i><i>⚡</i><i>⚡</i><i>⚡</i><i>⚡</i><i>⚡</i></span></span><span><b>FoloCharge</b><small>EV Diagnostics</small></span></a>
+  <nav>
+  {% for id, url, name, desc, ic in pages %}
+    {% if id == 'dashboard' %}<small class="grp">Operations</small>{% elif id == 'charging' %}<small class="grp">Engineering lab</small>{% elif id == 'help' %}<small class="grp">Info</small>{% endif %}
+    <a href="{{ url }}" class="{{ 'on' if id == pid else '' }}" title="{{ desc }}"><span class="ic">{{ ic }}</span>{{ name }}</a>
+  {% endfor %}
+  </nav>
+  <div class="sidefoot"><span>v4 · Control Room</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
+</aside>
+<main>
+  <header class="top">
+    <div class="crumb"><span>FoloCharge /</span> <b>{{ title }}</b></div>
+    <div class="tools">
+      <button id="pk" class="ghost" title="Search pages and actions (Ctrl+K)">🔍 <span>Search…</span> <kbd>Ctrl K</kbd></button>
+      <div class="acc" id="acc" title="Accent colour"><button data-ac="amber" aria-label="Amber"></button><button data-ac="cyan" aria-label="Cyan"></button><button data-ac="violet" aria-label="Violet"></button><button data-ac="green" aria-label="Green"></button></div>
+      <button id="fx" class="ghost" title="Toggle 3D effects (D)">🧊 <span>3D</span></button>
+      <button id="theme" class="ghost" title="Toggle theme (T)">🌓</button>
+    </div>
+  </header>
+  {% block content %}{% endblock %}
+</main>
+<script>window.PAGES={{ pages|tojson }};</script>
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='fx3d.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

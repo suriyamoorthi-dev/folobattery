@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ph"><span class="chip">{{ icon }}</span><div><h1>{{ title }}</h1><p class="sub">{{ sub }}. Predictions are served by this Flask app under <code>/api/battery/*</code>.</p></div></div>
+<iframe id="twin" src="{{ url_for('static', filename='battery-digital-twin.html') }}" title="Battery Digital Twin"></iframe>
+{% endblock %}

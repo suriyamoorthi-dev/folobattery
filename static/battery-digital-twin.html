@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battery Digital Twin</title>
+<meta name="claude:search" content="Animated battery State-of-Health digital twin dashboard. Predict SOH from cycle features, run a live degradation simulation, compare what-if forecasts, score batches, check data drift with PSI, replay model training, and explore the MLOps pipeline, API console and Kubernetes autoscaling. Browser simulation; resembles an EV battery management system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f1;--card:#fbfdfc;--tx:#14231f;--mu:#5d706a;--bd:#d3ddda;--ac:#c77700;--ok:#1f9d55;--wa:#d98a00;--er:#c8382b;--tr:#dfe8e5;--c2:#6a4fc7;--c3:#d9622b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1816;--card:#15231f;--tx:#e6f0ed;--mu:#93a9a2;--bd:#27403a;--ac:#f0a22e;--ok:#4cc77f;--wa:#f0b43a;--er:#ff7466;--tr:#1d312c;--c2:#a18cff;--c3:#ff9a62;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1816;--card:#15231f;--tx:#e6f0ed;--mu:#93a9a2;--bd:#27403a;--ac:#f0a22e;--ok:#4cc77f;--wa:#f0b43a;--er:#ff7466;--tr:#1d312c;--c2:#a18cff;--c3:#ff9a62;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--tx);font:15px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:4px 4px 40px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{font-size:28px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:16px;font-weight:800;margin:0 0 10px}
+p.sub{color:var(--mu);margin:0 0 16px;max-width:66ch}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:inherit;font-weight:600;padding:10px 13px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+nav button[aria-selected=true]{color:var(--tx);border-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+section{animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;min-width:0;margin-bottom:16px}
+.grid .card{margin-bottom:0}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:12px;font-size:13px}
+.row label{color:var(--mu)}.row b{font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/3;width:100%;accent-color:var(--ac)}
+select,.btn{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn.p{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:700}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cell{position:relative;height:96px;border:3px solid var(--tx);border-radius:12px;margin:8px 14px 6px 0;background:var(--tr)}
+.cell::after{content:"";position:absolute;right:-13px;top:30px;width:9px;height:26px;background:var(--tx);border-radius:0 4px 4px 0}
+.fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:7px 0 0 7px;transition:width 1.4s cubic-bezier(.2,.8,.2,1),background .4s;overflow:hidden}
+.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-100%);animation:sh 2.6s linear infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+.eol{position:absolute;top:-7px;bottom:-7px;left:80%;border-left:2px dashed var(--er)}
+.big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--mu);transition:border-color .3s}
+.chip b{display:block;font-size:16px;color:var(--tx);font-variant-numeric:tabular-nums}
+pre{background:var(--tr);border-radius:6px;padding:10px;font-size:12px;overflow:auto;margin:8px 0 0;max-height:260px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd)}
+th{color:var(--mu);font-weight:600}
+.wrap{overflow-x:auto}
+.bar{height:8px;background:var(--tr);border-radius:4px;min-width:80px;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--ac);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;color:#fff}
+.alert{padding:10px 12px;border-radius:8px;font-weight:700;margin:0 0 10px;color:#fff;animation:pu 1.6s ease-in-out infinite}
+@keyframes pu{50%{filter:brightness(1.18)}}
+svg text{fill:var(--mu);font:11px Manrope,sans-serif}
+path.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.3s ease forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.flow{stroke-dasharray:5 5;animation:fl 1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-10}}
+.node rect{fill:var(--card);stroke:var(--ac);stroke-width:1.5}.node text{fill:var(--tx);font-weight:600}
+.pods{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;margin:8px 0}
+.pod{width:40px;height:40px;border-radius:8px;background:var(--ac);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:12px;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+ul.log{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;font-size:13px}
+ul.log li{padding:5px 0;border-bottom:1px solid var(--bd);animation:in .3s}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:pu 1.4s infinite}
+footer{margin-top:10px;color:var(--mu);font-size:12px}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}path.draw{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<main>
+<nav role="tablist" id="tabs"></nav>
+
+<section id="t-predict"><div class="grid">
+ <div class="card"><h2>Cycle features</h2>
+  <div class="row"><label for="model">Model</label><select id="model"><option value="gru">GRU</option><option value="lstm">LSTM</option><option value="transformer">Transformer</option></select></div>
+  <div id="sliders"></div></div>
+ <div class="card"><h2>State of Health</h2>
+  <div class="cell"><div class="fill" id="fill"></div><div class="eol" title="End-of-life 80%"></div><div class="big" id="big">0.0%</div></div>
+  <div style="font-size:12px;color:var(--mu)">Dashed line marks the 80% end-of-life threshold.</div>
+  <div class="chips" id="chips"></div>
+  <h2>POST /predict response</h2><pre id="json"></pre></div>
+</div></section>
+
+<section id="t-live" class="hide"><div class="card"><h2>Live twin</h2>
+ <p class="sub" style="margin-bottom:10px">A simulated BMS feed ages the cell cycle by cycle. The twin re-estimates SOH on every reading and raises events as health drops.</p>
+ <div class="btns"><button class="btn p" id="play">Play</button><button class="btn" id="reset">Reset</button>
+ <select id="speed" aria-label="Speed"><option value="1">1× speed</option><option value="3">3× speed</option><option value="8">8× speed</option></select></div>
+ <div class="chips" id="tele"></div>
+ <svg id="lchart" viewBox="0 0 640 230" width="100%" role="img" aria-label="Live SOH chart"></svg></div>
+ <div class="card"><h2>Event log</h2><ul class="log" id="log"><li>Press Play to start streaming cycles.</li></ul></div></section>
+
+<section id="t-fore" class="hide"><div class="card"><h2>What-if forecast</h2>
+ <p class="sub" style="margin-bottom:8px">Four usage habits projected from the features on the Predict tab. The red dot is where each one reaches 80%.</p>
+ <svg id="fchart" viewBox="0 0 640 270" width="100%" role="img" aria-label="Scenario forecast"></svg>
+ <div class="wrap"><table id="ftable"></table></div></div></section>
+
+<section id="t-batch" class="hide"><div class="card"><h2>POST /predict/batch</h2>
+ <p class="sub" style="margin-bottom:8px">Four batteries scored at once with the selected model.</p>
+ <div class="wrap"><table id="btable"></table></div></div></section>
+
+<section id="t-drift" class="hide"><div class="grid">
+ <div class="card"><h2>Simulate production drift</h2>
+  <div class="row"><label for="dT">Temperature shift</label><b id="dTv"></b><input type="range" id="dT" min="0" max="12" step="1" value="7"></div>
+  <div class="row"><label for="dR">Resistance increase</label><b id="dRv"></b><input type="range" id="dR" min="0" max="50" step="5" value="25"></div>
+  <button class="btn p" id="rerun">Run drift check</button>
+  <p class="sub" style="margin:12px 0 0;font-size:13px">PSI above 0.2 marks a feature as drifted. An alert fires when more than 15% of features drift.</p></div>
+ <div class="card"><h2>Drift report</h2><div id="alert"></div><div class="wrap"><table id="dtable"></table></div></div></div></section>
+
+<section id="t-models" class="hide">
+ <div class="card"><h2>Model comparison</h2>
+ <p class="sub" style="margin-bottom:8px">Test results on the unseen battery B1003, from the project README (synthetic data, single seed).</p>
+ <div class="wrap"><table id="mtable"></table></div>
+ <p class="sub" style="margin:12px 0 0;font-size:13px">Simple baselines match or beat the deep models here, because synthetic voltage is nearly a linear readout of SOH. Real NASA PCoE data is the harder test.</p></div>
+ <div class="card"><h2>Training replay</h2>
+ <p class="sub" style="margin-bottom:8px">Illustrative loss curves with early stopping and cosine learning rate. Not the original run’s logs.</p>
+ <div class="btns"><button class="btn p" id="train">Train selected model</button><span id="tinfo" style="align-self:center;color:var(--mu);font-size:13px"></span></div>
+ <svg id="tchart" viewBox="0 0 640 230" width="100%" role="img" aria-label="Training loss"></svg></div></section>
+
+<section id="t-sys" class="hide">
+ <div class="card"><h2>Pipeline</h2>
+ <svg id="pipe" viewBox="0 0 640 190" width="100%" role="img" aria-label="Pipeline diagram"></svg></div>
+ <div class="grid">
+ <div class="card"><h2>API console</h2>
+  <div class="btns"><select id="ep" aria-label="Endpoint"><option>GET /health</option><option>GET /model/info</option><option>POST /predict</option><option>POST /predict/batch</option><option>POST /predict/trajectory</option></select><button class="btn p" id="send">Send</button></div>
+  <div id="lat" style="font-size:12px;color:var(--mu)"></div><pre id="resp">Choose an endpoint and press Send.</pre></div>
+ <div class="card"><h2>Kubernetes autoscaler</h2>
+  <div class="row"><label for="load">CPU demand</label><b id="lv"></b><input type="range" id="load" min="20" max="400" step="10" value="80"></div>
+  <div class="pods" id="pods"></div><div id="hinfo" style="font-size:13px;color:var(--mu)"></div>
+  <p style="font-size:13px;margin:12px 0 6px"><span class="dot"></span>Daily CronJob runs drift detection at 02:00.</p>
+  <button class="btn" id="cron">Run drift job now</button></div></div></section>
+<footer id="status"></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function num(el,to,dec,suf=''){const from=+el.dataset.v||0;el.dataset.v=to;if(RM){el.textContent=to.toFixed(dec)+suf;return}
+ const t0=performance.now();(function f(t){const k=clamp((t-t0)/900,0,1),e=1-Math.pow(1-k,3);el.textContent=(from+(to-from)*e).toFixed(dec)+suf;if(k<1)requestAnimationFrame(f)})(t0)}
+const F=[{k:'v',l:'Mean discharge voltage (V)',min:3.3,max:4,step:.01,d:3.72},{k:'T',l:'Mean temperature (°C)',min:15,max:50,step:.5,d:30.2},{k:'ir',l:'Internal resistance (Ω)',min:.04,max:.2,step:.005,d:.095},{k:'cyc',l:'Cycle number (normalised)',min:0,max:1,step:.01,d:.25},{k:'dt',l:'Discharge time (s)',min:2500,max:4000,step:10,d:3550}];
+const BIAS={gru:.002,lstm:-.006,transformer:.005},MAE={gru:.0098,lstm:.0149,transformer:.015};
+const p={};F.forEach(f=>p[f.k]=f.d);
+const mdl=()=>$('#model').value;
+function predict(x,m){
+ const sv=.8+(x.v-3.55)/.3*.2,sr=1-(x.ir-.05)*1.6,sc=1-.22*x.cyc;
+ const soh=clamp(.5*sv+.25*sr+.25*sc-Math.max(0,x.T-35)*.002+BIAS[m],.5,1);
+ const rem=Math.max(0,Math.round((soh-.8)/.00055));
+ const status=soh>.9?['Excellent','var(--ok)']:soh>.85?['Good','var(--ok)']:soh>.8?['Fair','var(--wa)']:['End of life','var(--er)'];
+ const oor=F.filter(f=>x[f.k]<f.min+(f.max-f.min)*.05||x[f.k]>f.max-(f.max-f.min)*.05).length;
+ const use=soh>.8?'EV traction':soh>.7?'Second-life storage':'Recycle';
+ return{soh,rem,status,use,conf:oor===0?'High':oor===1?'Medium':'Low'};
+}
+function plot(id,S,o){
+ const W=640,Ht=o.h||230,L=44,B=26,T=10,R=12,X=v=>L+v/o.xm*(W-L-R),Y=v=>T+(1-(v-o.y0)/(o.y1-o.y0))*(Ht-T-B);
+ let g='';o.yt.forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)"/><text x="4" y="${Y(v)+4}">${o.fy(v)}</text>`);
+ o.xt.forEach(v=>g+=`<text x="${X(v)-8}" y="${Ht-8}">${v}</text>`);
+ if(o.ref!=null)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="var(--er)" stroke-dasharray="5 4"/>`;
+ S.forEach((s,i)=>{if(!s.pts.length)return;g+=`<path ${o.anim?'class="draw" pathLength="1"':''} d="${s.pts.map((q,j)=>(j?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${s.c}" stroke-width="2.6"/>`;
+  if(s.l)g+=`<rect x="${L+8+i*118}" y="${T+2}" width="10" height="10" rx="2" fill="${s.c}"/><text x="${L+22+i*118}" y="${T+11}">${s.l}</text>`;
+  if(s.dot)g+=`<circle cx="${X(s.dot[0])}" cy="${Y(s.dot[1])}" r="5" fill="var(--er)"/>`});
+ $(id).innerHTML=g;
+}
+const pct=v=>Math.round(v*100)+'%';
+function render(){
+ const r=predict(p,mdl());
+ $('#fill').style.width=r.soh*100+'%';$('#fill').style.background=r.soh>.85?'var(--ok)':r.soh>.8?'var(--wa)':'var(--er)';
+ num($('#big'),r.soh*100,1,'%');
+ $('#chips').innerHTML=`<div class="chip">Health<b style="color:${r.status[1]}">${r.status[0]}</b></div><div class="chip">Confidence<b>${r.conf}</b></div><div class="chip">Remaining cycles<b>${r.rem}</b></div><div class="chip">Suggested use<b>${r.use}</b></div>`;
+ $('#json').textContent=JSON.stringify({soh_predicted:+r.soh.toFixed(4),health_status:r.status[0],confidence:r.conf,remaining_cycles:r.rem,model_version:'1.0.0'},null,2);
+ $('#status').textContent=`/health ok · ${mdl().toUpperCase()} · test MAE ${MAE[mdl()]} · 16 input features · sliders run in-browser, API console calls Flask`;
+ forecast(false);batch();
+}
+/* forecast */
+const SC=[['Baseline',1,'var(--ac)'],['Gentle',.7,'var(--ok)'],['Fast charging',1.5,'var(--c3)'],['Hot climate',1.35,'var(--c2)']];
+const cv=(s,n,k)=>clamp(s-k*(.00055*n+4e-7*n*n),.5,1);
+function forecast(anim){
+ const s0=predict(p,mdl()).soh;let h='<tr><th>Habit</th><th>SOH in 400 cycles</th><th>Cycles to 80%</th></tr>';
+ const S=SC.map(([l,k,c])=>{const pts=[];let rul=null;for(let n=0;n<=800;n+=10){const v=cv(s0,n,k);pts.push([n,v]);if(rul===null&&v<=.8)rul=n}
+  h+=`<tr><td><span class="tag" style="background:${c}">${l}</span></td><td>${(cv(s0,400,k)*100).toFixed(1)}%</td><td><b>${rul===null?'800+':rul}</b></td></tr>`;
+  return{pts,c,l,dot:rul!==null?[rul,.8]:null}});
+ plot('#fchart',S,{xm:800,y0:.7,y1:1,h:270,yt:[.7,.8,.9,1],fy:pct,xt:[0,200,400,600,800],ref:.8,anim});$('#ftable').innerHTML=h;
+}
+/* batch */
+const BAT=[['B1000',3.78,26,.07,.1,3800],['B1001',3.7,31,.1,.4,3500],['B1002',3.62,36,.13,.7,3150],['B1003',3.58,39,.16,.9,2900]];
+function batch(){let h='<tr><th>Battery</th><th>Voltage</th><th>Resistance</th><th>Cycle</th><th>SOH</th><th></th><th>Status</th><th>Cycles left</th></tr>';
+ BAT.forEach(b=>{const r=predict({v:b[1],T:b[2],ir:b[3],cyc:b[4],dt:b[5]},mdl());
+ h+=`<tr><td>${b[0]}</td><td>${b[1]} V</td><td>${b[3]} Ω</td><td>${pct(b[4])}</td><td><b>${(r.soh*100).toFixed(1)}%</b></td><td><div class="bar"><i data-w="${r.soh*100}" style="width:${r.soh*100}%;background:${r.status[1]}"></i></div></td><td><span class="tag" style="background:${r.status[1]}">${r.status[0]}</span></td><td>${r.rem}</td></tr>`});
+ $('#btable').innerHTML=h}
+/* live */
+let live={c:0,h:[],on:false,t:null,ev:new Set()};
+function tick(){
+ live.c=Math.min(1,live.c+.002*(+$('#speed').value));const c=live.c;
+ const x={v:3.86-.34*c+(Math.random()-.5)*.01,T:p.T+(Math.random()-.5)*1.2,ir:.05+.13*c,cyc:c,dt:4000-1400*c},r=predict(x,mdl());
+ live.h.push([c*1000,r.soh]);
+ $('#tele').innerHTML=`<div class="chip">Cycle<b>${Math.round(c*1000)}</b></div><div class="chip">Voltage<b>${x.v.toFixed(2)} V</b></div><div class="chip">Temperature<b>${x.T.toFixed(1)} °C</b></div><div class="chip">Resistance<b>${x.ir.toFixed(3)} Ω</b></div><div class="chip">SOH estimate<b style="color:${r.status[1]}">${(r.soh*100).toFixed(1)}%</b></div>`;
+ plot('#lchart',[{pts:live.h,c:'var(--ac)'}],{xm:1000,y0:.7,y1:1,yt:[.7,.8,.9,1],fy:pct,xt:[0,250,500,750,1000],ref:.8});
+ [[.9,'SOH below 90%: schedule inspection','var(--wa)'],[.85,'SOH below 85%: capacity fade accelerating','var(--wa)'],[.8,'End of life reached: retire cell','var(--er)']].forEach(([t,m,col])=>{
+  if(r.soh<t&&!live.ev.has(t)){live.ev.add(t);const li=document.createElement('li');li.innerHTML=`<b style="color:${col}">Cycle ${Math.round(c*1000)}</b> ${m}`;if(!live.ev.size||live.ev.size==1)$('#log').innerHTML='';$('#log').prepend(li)}});
+ if(r.soh<.8||c>=1)stop();
+}
+function stop(){clearInterval(live.t);live.on=false;$('#play').textContent='Play'}
+$('#play').onclick=()=>{if(live.on)return stop();if(live.c>=1)resetLive();live.on=true;$('#play').textContent='Pause';live.t=setInterval(tick,100)};
+function resetLive(){stop();live={c:0,h:[],on:false,t:null,ev:new Set()};$('#log').innerHTML='<li>Press Play to start streaming cycles.</li>';$('#tele').innerHTML='';plot('#lchart',[],{xm:1000,y0:.7,y1:1,yt:[.7,.8,.9,1],fy:pct,xt:[0,250,500,750,1000],ref:.8})}
+$('#reset').onclick=resetLive;
+/* drift */
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},gs=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.2832*r());
+const DF=[['voltage_mean',3.72,.08],['voltage_min',2.85,.06],['voltage_std',.18,.02],['current_mean',1.5,.05],['discharge_time_s',3550,120]];
+const shifts=(a,b)=>[-(.01*a+.2*b/100),-(.008*a+.18*b/100),.0015*a+.04*b/100,.0005*a,-(8*a+300*b/100)];
+function psi(ref,cur){const s=[...ref].sort((a,b)=>a-b),e=[];for(let i=1;i<10;i++)e.push(s[Math.floor(i*s.length/10)]);
+ const ct=a=>{const c=Array(10).fill(0);a.forEach(v=>{let i=0;while(i<9&&v>e[i])i++;c[i]++});return c.map(x=>Math.max(x/a.length,1e-4))};
+ const A=ct(ref),B=ct(cur);return A.reduce((t,a,i)=>t+(B[i]-a)*Math.log(B[i]/a),0)}
+function drift(){
+ const a=+$('#dT').value,b=+$('#dR').value;$('#dTv').textContent='+'+a+' °C';$('#dRv').textContent='+'+b+'%';
+ const sh=shifts(a,b),r=rng(42);let h='<tr><th>Feature</th><th>PSI</th><th></th><th>Status</th></tr>',n=0;
+ DF.forEach((f,i)=>{const ref=[],cur=[];for(let j=0;j<600;j++){ref.push(f[1]+f[2]*gs(r));cur.push(f[1]+sh[i]+f[2]*gs(r))}
+  const v=psi(ref,cur),d=v>.2;if(d)n++;
+  h+=`<tr><td>${f[0]}</td><td>${v.toFixed(3)}</td><td><div class="bar"><i data-w="${clamp(v/3*100,2,100)}" style="background:${d?'var(--er)':'var(--ok)'}"></i></div></td><td><span class="tag" style="background:${d?'var(--er)':'var(--ok)'}">${d?'Drift':'Stable'}</span></td></tr>`});
+ $('#dtable').innerHTML=h;const al=n/5>.15;
+ $('#alert').innerHTML=`<div class="alert" style="background:${al?'var(--er)':'var(--ok)'}">${n}/5 features drifted · ${al?'Alert: retraining recommended':'No alert'}</div>`;fillBars();
+}
+function fillBars(){document.querySelectorAll('.bar i[data-w]').forEach(i=>{i.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=i.dataset.w+'%'))})}
+/* models + training */
+const MD=[['Ridge regression (baseline)',.0079,.0093,.98],['Random Forest (baseline)',.0074,.0091,.981],['LSTM',.0149,.0191,.916],['GRU',.0098,.0117,.969],['Transformer',.015,.018,.926]];
+$('#mtable').innerHTML='<tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th><th></th></tr>'+MD.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td><b>${m[3]}</b></td><td><div class="bar"><i data-w="${m[3]*100}"></i></div></td></tr>`).join('');
+let tt;function train(){clearInterval(tt);const m=mdl(),r=rng(7),tau={gru:11,lstm:15,transformer:13}[m],fl={gru:.0045,lstm:.008,transformer:.008}[m];
+ const tr=[],va=[];let best=1,be=0,e=0,stopAt=null;
+ tt=setInterval(()=>{e++;const t=.09*Math.exp(-e/tau)+.003+(r()-.5)*.002,v=.1*Math.exp(-e/tau)+fl+Math.max(0,e-35)*.00006+(r()-.5)*.003;tr.push([e,t]);va.push([e,v]);
+  if(v<best){best=v;be=e}if(e-be>=10&&stopAt===null)stopAt=e;
+  plot('#tchart',[{pts:tr,c:'var(--ac)',l:'Train'},{pts:va,c:'var(--c3)',l:'Validation'}],{xm:60,y0:0,y1:.1,yt:[0,.05,.1],fy:v=>v.toFixed(2),xt:[0,20,40,60]});
+  $('#tinfo').textContent=`Epoch ${e} · best val ${best.toFixed(4)} at epoch ${be}`+(stopAt?' · early stop':'');
+  if(stopAt||e>=60){clearInterval(tt);$('#tinfo').textContent+=' · best checkpoint saved'}},120)}
+$('#train').onclick=train;
+/* system */
+(function(){const N=[['Data',20,20],['Features',150,20],['Train',280,20],['FastAPI',410,20],['Streamlit',540,20],['Evidently',280,110],['Docker',410,110],['K8s',540,110]],
+ E=[[0,1],[1,2],[2,3],[3,4],[2,5],[3,6],[6,7]];let g='';
+ E.forEach(([a,b])=>{const A=N[a],B=N[b],ax=A[1]+(B[2]==A[2]?80:40),ay=A[2]+(B[2]==A[2]?18:36),bx=B[2]==A[2]?B[1]:B[1]+40,by=B[2]==A[2]?B[2]+18:B[2];
+  g+=`<line class="flow" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--ac)" stroke-width="2"/>`});
+ N.forEach(n=>g+=`<g class="node"><rect x="${n[1]}" y="${n[2]}" width="80" height="36" rx="8"/><text x="${n[1]+40}" y="${n[2]+22}" text-anchor="middle">${n[0]}</text></g>`);
+ g+='<text x="20" y="75">NASA PCoE or synthetic cycles, 30-cycle windows</text><text x="20" y="170">Daily CronJob alerts when more than 15% of features drift</text>';$('#pipe').innerHTML=g})();
+$('#send').onclick=async()=>{const ep=$('#ep').value,m=mdl();$('#resp').textContent='…';$('#lat').textContent='';
+ const map={'GET /health':['GET','/api/battery/health'],'GET /model/info':['GET','/api/battery/model/info?model='+m],'POST /predict':['POST','/api/battery/predict'],'POST /predict/batch':['POST','/api/battery/predict/batch'],'POST /predict/trajectory':['POST','/api/battery/predict/trajectory']};
+ const [meth,url]=map[ep],t0=performance.now(),body={model:m,v:p.v,T:p.T,ir:p.ir,cyc:p.cyc,dt:p.dt,batteries:BAT.map(b=>({id:b[0],v:b[1],T:b[2],ir:b[3],cyc:b[4],dt:b[5]}))};
+ try{const r=await fetch(url,{method:meth,headers:{'Content-Type':'application/json'},body:meth=='POST'?JSON.stringify(body):undefined});$('#resp').textContent=JSON.stringify(await r.json(),null,2);$('#lat').textContent=r.status+' · '+Math.round(performance.now()-t0)+' ms · served by Flask'}catch(e){$('#resp').textContent='Flask API unreachable: '+e}};
+function pods(){const l=+$('#load').value,n=clamp(Math.ceil(l/50),1,8);$('#lv').textContent=l+'%';
+ $('#pods').innerHTML=Array.from({length:n},(_,i)=>`<div class="pod">${i+1}</div>`).join('');
+ $('#hinfo').textContent=`${n} pod${n>1?'s':''} · ${(l/n).toFixed(0)}% CPU each · target 50%, min 1, max 8`}
+$('#load').oninput=pods;
+$('#cron').onclick=()=>{go('drift');$('#rerun').click()};
+/* ui */
+$('#sliders').innerHTML=F.map(f=>`<div class="row"><label for="s_${f.k}">${f.l}</label><b id="o_${f.k}">${f.d}</b><input type="range" id="s_${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.d}"></div>`).join('');
+F.forEach(f=>{const i=$('#s_'+f.k);i.oninput=()=>{p[f.k]=+i.value;$('#o_'+f.k).textContent=i.value;render()}});
+$('#model').onchange=render;$('#dT').oninput=drift;$('#dR').oninput=drift;$('#rerun').onclick=drift;
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.theme)document.documentElement.dataset.theme=e.data.theme});
+const TABS=[['predict','Predict'],['live','Live twin'],['fore','Forecast'],['batch','Batch'],['drift','Drift'],['models','Models'],['sys','System']];
+$('#tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" data-t="${t[0]}" aria-selected="${i==0}">${t[1]}</button>`).join('');
+function go(t){document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==t));
+ TABS.forEach(x=>$('#t-'+x[0]).classList.toggle('hide',x[0]!==t));
+ if(t=='fore')forecast(true);if(t=='batch'||t=='models')fillBars();if(t=='drift')fillBars();if(t!='live')stop()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+render();drift();resetLive();pods();
+</script>
+</body>
+</html>
